@@ -4,5 +4,7 @@ dist/
 .env
 *.log
 *.tsbuildinfo
+.wrangler/
+.wrangler-dry-run/
 .DS_Store
 Thumbs.db
