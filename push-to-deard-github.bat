@@ -4,6 +4,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 set "REPO_URL=https://github.com/deard0338-cloud/pragati-nursaig.git"
 set "REMOTE_NAME=deard"
+set "GITHUB_USER=deard0338-cloud"
 
 echo ============================================================
 echo   Pragati Nursing School - Push to Second GitHub Account
@@ -109,14 +110,14 @@ if errorlevel 1 (
 )
 
 echo [6/6] Pushing code to GitHub (%REPO_URL%)...
-git ls-remote --exit-code --heads %REMOTE_NAME% main >nul 2>nul
+git -c credential.https://github.com.username=%GITHUB_USER% ls-remote --exit-code --heads %REMOTE_NAME% main >nul 2>nul
 if not errorlevel 1 (
     echo Remote 'main' branch already exists. Syncing before push...
-    git pull %REMOTE_NAME% main --rebase --autostash
+    git -c credential.https://github.com.username=%GITHUB_USER% pull %REMOTE_NAME% main --rebase --autostash
     if errorlevel 1 (
         echo Rebase hit a conflict or unrelated history; attempting safe merge...
         git rebase --abort >nul 2>nul
-        git pull %REMOTE_NAME% main --allow-unrelated-histories --no-edit
+        git -c credential.https://github.com.username=%GITHUB_USER% pull %REMOTE_NAME% main --allow-unrelated-histories --no-edit
         if errorlevel 1 (
             echo [ERROR] Could not automatically merge with remote 'main'.
             popd
@@ -126,13 +127,13 @@ if not errorlevel 1 (
     )
 )
 
-git push -u %REMOTE_NAME% main
+git -c credential.https://github.com.username=%GITHUB_USER% push -u %REMOTE_NAME% main
 if errorlevel 1 (
     echo.
     echo ============================================================
     echo   [AUTH NEEDED] Could not push with current GitHub login.
     echo   If Windows is signed into another GitHub account, we can
-    echo   clear the old token and open GitHub login for deard0338-cloud.
+    echo   clear the old token and open GitHub login for %GITHUB_USER%.
     echo ============================================================
     choice /C YN /M "Clear saved GitHub token and retry login now"
     if errorlevel 2 (
@@ -140,10 +141,9 @@ if errorlevel 1 (
         pause
         exit /b 1
     )
-    cmdkey /delete:git:https://github.com >nul 2>nul
     cmdkey /delete:git:https://github.com/deard0338-cloud/pragati-nursaig.git >nul 2>nul
-    echo Retrying push - please sign in as deard0338-cloud in the popup...
-    git push -u %REMOTE_NAME% main
+    echo Retrying push - please sign in as %GITHUB_USER% in the popup...
+    git -c credential.https://github.com.username=%GITHUB_USER% push -u %REMOTE_NAME% main
     if errorlevel 1 (
         echo [ERROR] Push still failed. Confirm the repo exists at:
         echo         %REPO_URL%

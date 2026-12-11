@@ -3,6 +3,7 @@ chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 
 set "REPO_URL=https://github.com/arshadali85579-star/pragati-nursing-school.git"
+set "GITHUB_USER=arshadali85579-star"
 
 echo ============================================================
 echo   Pragati Nursing School - One-Click GitHub Push
@@ -122,14 +123,14 @@ if errorlevel 1 (
 
 :: 7. If remote 'main' already has commits, pull/rebase cleanly first
 echo [6/6] Pushing code to GitHub (main)...
-git ls-remote --exit-code --heads origin main >nul 2>nul
+git -c credential.https://github.com.username=%GITHUB_USER% ls-remote --exit-code --heads origin main >nul 2>nul
 if not errorlevel 1 (
     echo Remote 'main' branch already exists. Syncing before push...
-    git pull origin main --rebase --autostash
+    git -c credential.https://github.com.username=%GITHUB_USER% pull origin main --rebase --autostash
     if errorlevel 1 (
         echo Rebase hit a conflict or unrelated history; attempting safe merge...
         git rebase --abort >nul 2>nul
-        git pull origin main --allow-unrelated-histories --no-edit
+        git -c credential.https://github.com.username=%GITHUB_USER% pull origin main --allow-unrelated-histories --no-edit
         if errorlevel 1 (
             echo [ERROR] Could not automatically merge with remote 'main'.
             echo Resolve any conflicts shown above and run this file again.
@@ -140,7 +141,7 @@ if not errorlevel 1 (
     )
 )
 
-git push -u origin main
+git -c credential.https://github.com.username=%GITHUB_USER% push -u origin main
 if errorlevel 1 (
     echo.
     echo ============================================================
