@@ -28,14 +28,14 @@ if errorlevel 1 (
 )
 
 if not exist ".git" (
-    echo [1/5] Initializing new Git repository...
+    echo [1/6] Initializing new Git repository...
     git init -b main
     if errorlevel 1 (
         git init
         git branch -M main
     )
 ) else (
-    echo [1/5] Existing Git repository detected.
+    echo [1/6] Existing Git repository detected.
     git branch -M main >nul 2>nul
 )
 
@@ -47,7 +47,7 @@ for /f "delims=" %%A in ('git config user.email 2^>nul') do set "GIT_EMAIL=%%A"
 if "%GIT_NAME%"=="" git config user.name "deard0338-cloud"
 if "%GIT_EMAIL%"=="" git config user.email "deard0338-cloud@users.noreply.github.com"
 
-echo [2/5] Configuring GitHub remote (%REMOTE_NAME%)...
+echo [2/6] Configuring GitHub remote (%REMOTE_NAME%)...
 git remote get-url %REMOTE_NAME% >nul 2>nul
 if errorlevel 1 (
     git remote add %REMOTE_NAME% "%REPO_URL%"
@@ -61,7 +61,30 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [3/5] Staging project files...
+where npm >nul 2>nul
+if not errorlevel 1 (
+    if not exist "node_modules\@emailjs\browser" (
+        echo [3/6] Installing dependencies...
+        call npm install
+        if errorlevel 1 (
+            echo [ERROR] npm install failed. Fix package errors before pushing.
+            popd
+            pause
+            exit /b 1
+        )
+    ) else (
+        echo [3/6] Verifying production build ^(npm run build^)...
+    )
+    call npm run build
+    if errorlevel 1 (
+        echo [ERROR] Build failed. Fix build errors before pushing.
+        popd
+        pause
+        exit /b 1
+    )
+)
+
+echo [4/6] Staging project files...
 git add -A
 if errorlevel 1 (
     echo [ERROR] Failed to stage files with git add.
@@ -72,7 +95,7 @@ if errorlevel 1 (
 
 git diff --cached --quiet
 if errorlevel 1 (
-    echo [4/5] Committing changes...
+    echo [5/6] Committing changes...
     for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'"') do set "NOW_TS=%%T"
     git commit -m "Pragati Nursing School website (!NOW_TS!)"
     if errorlevel 1 (
@@ -82,10 +105,10 @@ if errorlevel 1 (
         exit /b 1
     )
 ) else (
-    echo [4/5] No new file changes to commit. Syncing existing commits...
+    echo [5/6] No new file changes to commit. Syncing existing commits...
 )
 
-echo [5/5] Pushing code to GitHub (%REPO_URL%)...
+echo [6/6] Pushing code to GitHub (%REPO_URL%)...
 git ls-remote --exit-code --heads %REMOTE_NAME% main >nul 2>nul
 if not errorlevel 1 (
     echo Remote 'main' branch already exists. Syncing before push...

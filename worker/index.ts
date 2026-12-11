@@ -1,4 +1,4 @@
-import { FALLBACK_CONTENT } from '../src/data/fallbackContent';
+import { FALLBACK_CONTENT, FALLBACK_NOTICES } from '../src/data/fallbackContent';
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -24,50 +24,16 @@ interface Env {
   ENQUIRY_WEBHOOK_URL?: string;
 }
 
-const DEFAULT_NOTICES = [
-  {
-    id: 1,
-    title: 'Admissions Enquiry Open — A.N.M. (2 Years) & G.N.M. (3 Years) | Institute Code: 0733',
-    summary:
-      'Prospective students who have passed 12th standard may submit an online admission enquiry or contact the Pragati Nursing School admission desk at Kranti Nagar, Patoda (9422536864, 9673323264, 8856084808, 9420411522).',
-    category: 'Admissions',
-    published_at: '2026-12-05',
-    source_name: 'Pragati Nursing School (Confirmed)',
-    source_url: '/admissions',
-    is_external: 0,
-    is_pinned: 1,
-  },
-  {
-    id: 2,
-    title: 'Required Documents Checklist for ANM & GNM Admission',
-    summary:
-      'Applicants should keep ready: 12th marksheet, 10th marksheet, Leaving certificate, Domicile / birth certificate, Nationality certificate, Caste certificate, Caste validity certificate, Family annual income certificate, and Aadhaar card.',
-    category: 'Admissions',
-    published_at: '2026-12-05',
-    source_name: 'Pragati Nursing School (Confirmed)',
-    source_url: '/admissions#documents',
-    is_external: 0,
-    is_pinned: 1,
-  },
-  {
-    id: 3,
-    title: 'Interactive Syllabus Structure Published (Pending Official Circular Confirmation)',
-    summary:
-      'Structured year-wise subject outlines for A.N.M. (2 Years) and G.N.M. (3 Years) are available for preview. Official subject codes and prescribed examination circulars should be confirmed with the institute office.',
-    category: 'General',
-    published_at: '2026-12-05',
-    source_name: 'Pragati Nursing School (Academic Desk)',
-    source_url: '/courses',
-    is_external: 0,
-    is_pinned: 0,
-  },
-];
+const DEFAULT_NOTICES = FALLBACK_NOTICES;
 
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  });
+function json(data: unknown, status = 200, cacheControl?: string): Response {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+  };
+  if (cacheControl) {
+    headers['Cache-Control'] = cacheControl;
+  }
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
 function isAuthorized(request: Request, env: Env): boolean {
@@ -155,9 +121,9 @@ export default {
             // Keep default
           }
         }
-        return json(merged);
+        return json(merged, 200, 'public, max-age=60, stale-while-revalidate=300');
       }
-      return json(FALLBACK_CONTENT);
+      return json(FALLBACK_CONTENT, 200, 'public, max-age=60, stale-while-revalidate=300');
     }
 
     if (pathname.startsWith('/api/content/') && request.method === 'PUT') {
@@ -211,14 +177,18 @@ export default {
         );
       }
 
-      return json({
-        notices: list,
-        feedStatus: {
-          configuredFeeds: (env.NOTICE_FEED_URLS || '').split(',').filter((u) => u.trim()).length,
-          lastSyncedAt: null,
-          lastError: null,
+      return json(
+        {
+          notices: list,
+          feedStatus: {
+            configuredFeeds: (env.NOTICE_FEED_URLS || '').split(',').filter((u) => u.trim()).length,
+            lastSyncedAt: null,
+            lastError: null,
+          },
         },
-      });
+        200,
+        'public, max-age=60, stale-while-revalidate=300'
+      );
     }
 
     if (pathname === '/api/notices/refresh' && request.method === 'POST') {
@@ -316,7 +286,7 @@ export default {
         return json(
           {
             error:
-              'Online storage (D1 database or webhook) is not connected yet on this Cloudflare deployment. Please call 9422536864 / 9673323264 or use WhatsApp.',
+              'Online storage (D1 database or webhook) is not connected yet on this Cloudflare deployment. Please call 8856084808 or use WhatsApp.',
           },
           503
         );
@@ -389,7 +359,7 @@ export default {
       return json(
         {
           error:
-            'Online contact storage (D1 database or webhook) is not connected yet on this Cloudflare deployment. Please call 9422536864 directly.',
+            'Online contact storage (D1 database or webhook) is not connected yet on this Cloudflare deployment. Please call 8856084808 directly.',
         },
         503
       );

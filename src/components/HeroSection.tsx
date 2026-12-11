@@ -1,173 +1,295 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Clock, GraduationCap, MapPin, PhoneCall, ShieldCheck } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
+import { ArrowDownRight, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { OptimizedImage } from './OptimizedImage';
+
+interface HeroSlide {
+  id: string;
+  imageBase: string;
+  alt: string;
+  objectPosition: string;
+  eyebrow: string;
+  title: string;
+  headline: string;
+  subtitle: string;
+  footnote: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 'slide-future',
+    imageBase: '/images/gnm-clinical-training',
+    alt: 'Indian nursing students checking patient vitals beside a hospital clinical training bed',
+    objectPosition: 'object-center sm:object-[65%_25%]',
+    eyebrow: 'NURSING EDUCATION · INSTITUTE CODE 0733',
+    title: 'Pragati Nursing School',
+    headline: 'Build your future in nursing.',
+    subtitle: 'Explore A.N.M. and G.N.M. nursing education in Patoda, Beed.',
+    footnote: 'Illustrative image; not an actual school photograph.',
+  },
+  {
+    id: 'slide-anm',
+    imageBase: '/images/anm-maternal-care',
+    alt: 'Nursing trainees practicing maternal and newborn care in a nursing skills laboratory',
+    objectPosition: 'object-center sm:object-[60%_22%]',
+    eyebrow: 'AUXILIARY NURSE MIDWIFERY · 2 YEARS',
+    title: 'Pragati Nursing School',
+    headline: 'Maternal, child & community care.',
+    subtitle: 'Gain essential nursing and midwifery skills for primary healthcare services.',
+    footnote: 'Illustrative image; not an actual school photograph.',
+  },
+  {
+    id: 'slide-gnm',
+    imageBase: '/images/hero-nursing',
+    alt: 'Nursing student in clinical uniform holding patient chart in a sunlit healthcare ward',
+    objectPosition: 'object-top sm:object-[60%_15%]',
+    eyebrow: 'GENERAL NURSING & MIDWIFERY · 3 YEARS',
+    title: 'Pragati Nursing School',
+    headline: 'Clinical ward & emergency readiness.',
+    subtitle: 'Comprehensive nursing training with practical hospital and community focus.',
+    footnote: 'Illustrative image; not an actual school photograph.',
+  },
+  {
+    id: 'slide-lab',
+    imageBase: '/images/nursing-skills-lab',
+    alt: 'Modern nursing skills laboratory and medical study area',
+    objectPosition: 'object-center',
+    eyebrow: 'KRANTI NAGAR, PATODA · DIST. BEED',
+    title: 'Pragati Nursing School',
+    headline: 'Learn with confidence & care.',
+    subtitle: 'Structured theory classrooms, nursing skills lab, and supportive admission guidance.',
+    footnote: 'Illustrative image; not an actual school photograph.',
+  },
+];
+
+const AUTO_SLIDE_MS = 5500;
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [loadedSlides, setLoadedSlides] = useState<Set<number>>(() => new Set([0]));
 
-  const animateProps = prefersReducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 20 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
-      };
+  const markLoaded = useCallback((idx: number) => {
+    setLoadedSlides((prev) => {
+      if (prev.has(idx)) return prev;
+      const next = new Set(prev);
+      next.add(idx);
+      return next;
+    });
+  }, []);
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => {
+      const nextIdx = (prev + 1) % HERO_SLIDES.length;
+      markLoaded(nextIdx);
+      return nextIdx;
+    });
+  }, [markLoaded]);
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => {
+      const prevIdx = (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+      markLoaded(prevIdx);
+      return prevIdx;
+    });
+  }, [markLoaded]);
+
+  // Preload only the upcoming slide slightly before transition so initial load stays tiny
+  useEffect(() => {
+    const nextIdx = (activeIndex + 1) % HERO_SLIDES.length;
+    const timer = setTimeout(() => markLoaded(nextIdx), 1800);
+    return () => clearTimeout(timer);
+  }, [activeIndex, markLoaded]);
+
+  useEffect(() => {
+    if (isPaused || prefersReducedMotion) return;
+    const timer = setInterval(goNext, AUTO_SLIDE_MS);
+    return () => clearInterval(timer);
+  }, [isPaused, prefersReducedMotion, goNext]);
+
+  const activeSlide = HERO_SLIDES[activeIndex];
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#F5F8FC] via-white to-white border-b border-slate-200/70">
-      {/* Subtle architectural grid backdrop */}
-      <div className="absolute inset-0 bg-healthcare-grid pointer-events-none" aria-hidden="true" />
-      <div
-        className="absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-[#3159A5]/5 blur-3xl pointer-events-none"
-        aria-hidden="true"
-      />
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Brand, Headline, Course Highlights & CTAs */}
-          <motion.div {...animateProps} className="lg:col-span-6 space-y-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#233E70] text-white text-xs font-bold tracking-wider uppercase">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#F15A0A]" aria-hidden="true" />
-                Institute Code: 0733
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-200 text-[#233E70] text-xs font-semibold">
-                <MapPin className="w-3.5 h-3.5 text-[#F15A0A]" aria-hidden="true" />
-                Patoda, Dist. Beed
-              </span>
+    <section
+      aria-roledescription="carousel"
+      aria-label="Pragati Nursing School highlights"
+      className="relative w-full min-h-[540px] sm:min-h-[600px] lg:min-h-[650px] overflow-hidden bg-[#132546] text-white flex flex-col justify-between border-b border-slate-800/40"
+    >
+      {/* Full-bleed background slides */}
+      <div className="absolute inset-0" aria-hidden="true">
+        {HERO_SLIDES.map((slide, idx) => {
+          const isActive = idx === activeIndex;
+          const shouldMount = loadedSlides.has(idx);
+          return (
+            <div
+              key={slide.id}
+              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              {shouldMount && (
+                <OptimizedImage
+                  basePath={slide.imageBase}
+                  alt={slide.alt}
+                  sizes="100vw"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={idx === 0 ? 'high' : 'low'}
+                  decoding={idx === 0 ? 'sync' : 'async'}
+                  width={1280}
+                  height={720}
+                  className={`w-full h-full object-cover ${slide.objectPosition} ${
+                    !prefersReducedMotion && isActive
+                      ? 'scale-105 transition-transform duration-[6000ms] ease-out'
+                      : 'scale-100'
+                  }`}
+                />
+              )}
             </div>
+          );
+        })}
 
-            <div className="space-y-3">
-              <p className="text-sm font-bold uppercase tracking-[0.14em] text-[#F15A0A]">
-                Pragati Nursing School · A.N.M. / G.N.M.
-              </p>
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold text-[#233E70] leading-[1.12]">
-                Build Your Future in Nursing
+        {/* Deep Navy editorial gradient scrim for crisp left-side text contrast */}
+        <div
+          className="absolute inset-0 z-20"
+          style={{
+            background:
+              'linear-gradient(95deg, rgba(16, 33, 66, 0.94) 0%, rgba(23, 42, 78, 0.84) 44%, rgba(35, 62, 112, 0.42) 76%, rgba(23, 42, 78, 0.32) 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 h-28 z-20"
+          style={{
+            background: 'linear-gradient(to top, rgba(13, 27, 54, 0.72), transparent)',
+          }}
+        />
+      </div>
+
+      {/* Main Content Overlay */}
+      <div className="relative z-30 flex-1 flex items-center">
+        <div className="w-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-14 sm:py-16">
+          <div className="max-w-2xl space-y-5" aria-live="off">
+            <p className="inline-flex items-center gap-2.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-slate-200">
+              <span className="inline-block w-0.5 h-3.5 bg-[#F15A0A]" aria-hidden="true" />
+              <span>{activeSlide.eyebrow}</span>
+            </p>
+
+            <div className="space-y-2.5">
+              <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.35rem] font-bold text-white leading-[1.1] tracking-tight">
+                {activeSlide.title}
               </h1>
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Begin your journey toward a rewarding career in nursing, maternal care, child health, and community healthcare.
+              <p className="font-editorial text-xl sm:text-2xl lg:text-[1.75rem] font-normal text-slate-100 leading-snug">
+                {activeSlide.headline}
               </p>
             </div>
 
-            {/* Two Prominent Course Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-              <Link
-                to="/courses/anm"
-                className="group p-4 bg-white rounded-xl border border-slate-200 hover:border-[#3159A5] shadow-xs hover:shadow-md transition-all"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#233E70]/10 text-[#233E70]">
-                    A.N.M.
-                  </span>
-                  <ArrowRight
-                    className="w-4 h-4 text-slate-400 group-hover:text-[#F15A0A] group-hover:translate-x-0.5 transition-all"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="font-bold text-[#233E70] text-sm">Auxiliary Nurse Midwifery</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#F15A0A]" aria-hidden="true" />
-                    2 Years
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <GraduationCap className="w-3.5 h-3.5 text-[#3159A5]" aria-hidden="true" />
-                    12th Pass
-                  </span>
-                </div>
-              </Link>
+            <p className="text-sm sm:text-base text-slate-200/95 leading-relaxed max-w-xl">
+              {activeSlide.subtitle}
+            </p>
 
-              <Link
-                to="/courses/gnm"
-                className="group p-4 bg-white rounded-xl border border-slate-200 hover:border-[#3159A5] shadow-xs hover:shadow-md transition-all"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#F15A0A]/12 text-[#F15A0A]">
-                    G.N.M.
-                  </span>
-                  <ArrowRight
-                    className="w-4 h-4 text-slate-400 group-hover:text-[#F15A0A] group-hover:translate-x-0.5 transition-all"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="font-bold text-[#233E70] text-sm">General Nursing &amp; Midwifery</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#F15A0A]" aria-hidden="true" />
-                    3 Years
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <GraduationCap className="w-3.5 h-3.5 text-[#3159A5]" aria-hidden="true" />
-                    12th Pass
-                  </span>
-                </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-slate-100">
+              <Link to="/courses/anm" className="hover:text-[#F15A0A] transition-colors">
+                <strong className="font-bold text-white">ANM</strong> · 2 years · 12th Pass
+              </Link>
+              <span className="hidden sm:inline-block h-4 w-px bg-white/30" aria-hidden="true" />
+              <Link to="/courses/gnm" className="hover:text-[#F15A0A] transition-colors">
+                <strong className="font-bold text-white">GNM</strong> · 3 years · 12th Pass
               </Link>
             </div>
 
-            {/* Primary CTAs */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <Link
-                to="/admissions#enquiry-form"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-[#F15A0A] hover:bg-[#D94E06] text-white font-semibold text-sm sm:text-base shadow-sm transition-colors min-h-[48px]"
+                to="/courses"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#F15A0A] hover:bg-[#D94E06] text-white font-semibold text-sm shadow-md transition-colors min-h-[46px]"
               >
-                <span>Apply for Admission</span>
+                <span>Explore courses</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                to="/courses"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-white hover:bg-[#F5F8FC] text-[#233E70] border border-[#233E70]/25 font-semibold text-sm sm:text-base transition-colors min-h-[48px]"
+                to="/admissions#enquiry-form"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-white/45 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-xs transition-colors min-h-[46px]"
               >
-                <span>Explore Courses</span>
+                <span>Admission enquiry</span>
               </Link>
-              <a
-                href="tel:+919422536864"
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-[#3159A5] hover:text-[#233E70]"
-              >
-                <PhoneCall className="w-4 h-4 text-[#F15A0A]" aria-hidden="true" />
-                <span>9422536864</span>
-              </a>
             </div>
-          </motion.div>
-
-          {/* Right Column: High-Resolution Nursing Visual with Subtle Parallax & Layered Frame */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
-            animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 relative"
-          >
-            <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200 bg-slate-100 aspect-[16/10] sm:aspect-[16/11]">
-              <img
-                src="/images/hero-nursing.jpg"
-                alt="Indian nursing student in clinical uniform holding a patient care clipboard in a bright nursing training ward"
-                fetchPriority="high"
-                width={1280}
-                height={800}
-                className="w-full h-full object-cover object-top hero-parallax-img"
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-t from-[#172A4E]/75 via-transparent to-transparent pointer-events-none"
-                aria-hidden="true"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#F15A0A] bg-white/95 inline-block px-2.5 py-0.5 rounded mb-1.5">
-                    Admissions Enquiry Open
-                  </p>
-                  <p className="text-sm sm:text-base font-semibold text-white">
-                    Pragati Nursing School · Kranti Nagar, Patoda
-                  </p>
-                </div>
-                <Link
-                  to="/courses#syllabus"
-                  className="text-xs font-semibold text-white underline underline-offset-4 hover:text-orange-200 shrink-0"
-                >
-                  Explore Interactive Syllabus →
-                </Link>
-              </div>
-            </div>
-          </motion.div>
+          </div>
         </div>
+      </div>
+
+      {/* Bottom Bar: Footnote + Carousel Controls + Explore Scroll Cue */}
+      <div className="relative z-30 w-full max-w-7xl mx-auto pl-5 pr-16 sm:px-8 lg:px-10 pb-5 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-[11px] text-slate-300/85">
+          {activeSlide.footnote}
+        </p>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setIsPaused((p) => !p)}
+            aria-label={isPaused ? 'Play hero slideshow' : 'Pause hero slideshow'}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium text-white transition-colors min-h-[34px]"
+          >
+            {isPaused ? (
+              <>
+                <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Play</span>
+              </>
+            ) : (
+              <>
+                <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Pause</span>
+              </>
+            )}
+          </button>
+
+          <div className="flex items-center gap-1.5" role="group" aria-label="Slide selector">
+            {HERO_SLIDES.map((slide, idx) => (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => {
+                  markLoaded(idx);
+                  setActiveIndex(idx);
+                }}
+                aria-label={`Go to slide ${idx + 1} of ${HERO_SLIDES.length}`}
+                aria-current={idx === activeIndex ? 'true' : undefined}
+                className={`h-2 rounded-full transition-all ${
+                  idx === activeIndex
+                    ? 'w-7 bg-[#F15A0A]'
+                    : 'w-2 bg-white/45 hover:bg-white/75'
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous slide"
+              className="p-1.5 rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors min-w-[34px] min-h-[34px] inline-flex items-center justify-center"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next slide"
+              className="p-1.5 rounded-md bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors min-w-[34px] min-h-[34px] inline-flex items-center justify-center"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <a
+          href="#about"
+          className="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-200 hover:text-[#F15A0A] transition-colors"
+        >
+          <span>EXPLORE</span>
+          <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
       </div>
     </section>
   );

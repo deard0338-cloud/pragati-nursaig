@@ -19,15 +19,19 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
 
   const refreshContent = useCallback(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
     try {
-      const res = await fetch('/api/content');
-      if (res.ok) {
+      const res = await fetch('/api/content', { signal: controller.signal });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         setContent((prev) => ({ ...prev, ...data }));
       }
     } catch {
-      // Keep verified static fallback if API server is unavailable
+      // Keep verified static fallback if API server is unavailable or slow
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   }, []);

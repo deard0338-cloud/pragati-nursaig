@@ -4,7 +4,7 @@
 **Courses:** A.N.M. (2 Years) / G.N.M. (3 Years) · Eligibility: 12th Pass  
 **Institute Code:** `0733`  
 **Address:** Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra  
-**Helplines:** `9422536864`, `9673323264`, `8856084808`, `9420411522`
+**Helpline:** `8856084808`
 
 ---
 

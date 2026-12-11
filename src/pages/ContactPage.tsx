@@ -8,7 +8,7 @@ import { usePageMeta } from '../utils/usePageMeta';
 export function ContactPage() {
   usePageMeta(
     'Contact Us',
-    'Contact Pragati Nursing School (Institute Code: 0733) at Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra. Call 9422536864, 9673323264, 8856084808, or 9420411522.'
+    'Contact Pragati Nursing School (Institute Code: 0733) at Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra. Call 8856084808.'
   );
 
   const { content } = useSiteData();
@@ -110,7 +110,7 @@ export function ContactPage() {
               <div className="p-3 bg-[#F5F8FC] text-[11px] text-slate-600 flex items-start gap-2">
                 <Info className="w-3.5 h-3.5 text-[#3159A5] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Map centers on Kranti Nagar, Patoda, Dist. Beed area. Call 9422536864 before visiting for exact campus directions.
+                  Map centers on Kranti Nagar, Patoda, Dist. Beed area. Call 8856084808 before visiting for exact campus directions.
                 </span>
               </div>
             </div>

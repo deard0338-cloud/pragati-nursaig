@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { SyllabusAccordion } from '../components/SyllabusAccordion';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { usePageMeta } from '../utils/usePageMeta';
 
 export function AnmCoursePage() {
@@ -97,9 +98,11 @@ export function AnmCoursePage() {
 
           <div className="lg:col-span-6">
             <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-md">
-              <img
+              <OptimizedImage
                 src="/images/anm-maternal-care.jpg"
                 alt="ANM students practicing newborn and maternal care in nursing laboratory"
+                sizes="(max-width: 1024px) 100vw, 600px"
+                loading="eager"
                 width={800}
                 height={600}
                 className="w-full h-auto object-cover"
@@ -132,7 +135,7 @@ export function AnmCoursePage() {
             <GraduationCap className="w-6 h-6 text-[#F15A0A]" aria-hidden="true" />
             <h3 className="text-lg font-bold">Admission Information</h3>
             <p className="text-sm text-slate-200 leading-relaxed">
-              Eligibility: 12th Pass. Confirm exact admission dates, fee details, and document verification schedule directly with the Admission Office (9422536864).
+              Eligibility: 12th Pass. Confirm exact admission dates, fee details, and document verification schedule directly with the Admission Office (8856084808).
             </p>
           </div>
         </div>

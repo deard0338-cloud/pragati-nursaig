@@ -1,3 +1,4 @@
+import { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -5,6 +6,7 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
+  ClipboardEdit,
   Clock,
   Download,
   FileCheck2,
@@ -18,14 +20,20 @@ import {
 } from 'lucide-react';
 import { HeroSection } from '../components/HeroSection';
 import { MotionReveal } from '../components/MotionReveal';
-import { SyllabusAccordion } from '../components/SyllabusAccordion';
 import { DocumentChecklist } from '../components/DocumentChecklist';
 import { AdmissionForm } from '../components/AdmissionForm';
 import { GallerySection } from '../components/GallerySection';
 import { NoticeBoardSection } from '../components/NoticeBoardSection';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { useSiteData } from '../context/SiteDataContext';
 import { FACILITIES_DATA } from '../data/fallbackContent';
 import { usePageMeta } from '../utils/usePageMeta';
+
+const AdmissionEnquiryModal = lazy(() =>
+  import('../components/AdmissionEnquiryModal').then((m) => ({
+    default: m.AdmissionEnquiryModal,
+  }))
+);
 
 export function HomePage() {
   usePageMeta(
@@ -35,6 +43,7 @@ export function HomePage() {
 
   const { content } = useSiteData();
   const { about, institution } = content;
+  const [enquiryModalCourse, setEnquiryModalCourse] = useState<'ANM' | 'GNM' | null>(null);
 
   const whatsappUrl = `https://wa.me/91${institution.whatsappNumber}?text=${encodeURIComponent(
     'Hello Pragati Nursing School (Institute Code: 0733), I would like to enquire about A.N.M. / G.N.M. admission.'
@@ -137,9 +146,10 @@ export function HomePage() {
           <MotionReveal>
             <article className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12">
               <div className="lg:col-span-5 relative bg-slate-100 min-h-[260px]">
-                <img
+                <OptimizedImage
                   src="/images/anm-maternal-care.jpg"
                   alt="Nursing students practicing maternal and child care with an infant training model"
+                  sizes="(max-width: 1024px) 100vw, 520px"
                   loading="lazy"
                   width={800}
                   height={600}
@@ -198,6 +208,14 @@ export function HomePage() {
                   >
                     <span>Enquire for A.N.M.</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setEnquiryModalCourse('ANM')}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#F15A0A] hover:bg-[#D94E06] text-white text-sm font-semibold shadow-xs transition-colors"
+                  >
+                    <ClipboardEdit className="w-4 h-4" aria-hidden="true" />
+                    <span>Admission Enquiry</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -255,13 +273,22 @@ export function HomePage() {
                   >
                     <span>Enquire for G.N.M.</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setEnquiryModalCourse('GNM')}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#F15A0A] hover:bg-[#D94E06] text-white text-sm font-semibold shadow-xs transition-colors"
+                  >
+                    <ClipboardEdit className="w-4 h-4" aria-hidden="true" />
+                    <span>Admission Enquiry</span>
+                  </button>
                 </div>
               </div>
 
               <div className="lg:col-span-5 relative bg-slate-100 min-h-[260px] order-1 lg:order-2">
-                <img
+                <OptimizedImage
                   src="/images/gnm-clinical-training.jpg"
                   alt="Nursing students checking patient vitals beside a modern hospital training bed"
+                  sizes="(max-width: 1024px) 100vw, 520px"
                   loading="lazy"
                   width={800}
                   height={600}
@@ -276,17 +303,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. Interactive Syllabus Explorer */}
-      <section className="py-16 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <MotionReveal>
-            <SyllabusAccordion />
-          </MotionReveal>
-        </div>
-      </section>
-
-      {/* 5. Admissions Documents & Online Enquiry */}
-      <section id="admissions" className="py-16 sm:py-20 bg-[#F5F8FC] border-y border-slate-200/70">
+      {/* 4. Admissions Documents & Online Enquiry */}
+      <section id="admissions" className="below-fold-section py-16 sm:py-20 bg-[#F5F8FC] border-y border-slate-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <MotionReveal>
             <div className="max-w-3xl">
@@ -373,7 +391,7 @@ export function HomePage() {
       </section>
 
       {/* 6. Facilities & Campus Learning Preview */}
-      <section id="facilities" className="py-16 sm:py-20 bg-white">
+      <section id="facilities" className="below-fold-section py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <MotionReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -411,9 +429,10 @@ export function HomePage() {
                 className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col"
               >
                 <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
-                  <img
+                  <OptimizedImage
                     src={facility.image}
                     alt={facility.title}
+                    sizes="(max-width: 768px) 100vw, 420px"
                     loading="lazy"
                     width={640}
                     height={480}
@@ -435,7 +454,7 @@ export function HomePage() {
       </section>
 
       {/* 7. Campus & Training Gallery */}
-      <section id="gallery" className="py-16 sm:py-20 bg-[#F5F8FC] border-y border-slate-200/70">
+      <section id="gallery" className="below-fold-section py-16 sm:py-20 bg-[#F5F8FC] border-y border-slate-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <MotionReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -465,7 +484,7 @@ export function HomePage() {
       </section>
 
       {/* 8. Latest News & Notice Board */}
-      <section id="notices" className="py-16 sm:py-20 bg-white">
+      <section id="notices" className="below-fold-section py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <MotionReveal>
             <div>
@@ -520,6 +539,16 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {enquiryModalCourse !== null && (
+        <Suspense fallback={null}>
+          <AdmissionEnquiryModal
+            open={enquiryModalCourse !== null}
+            course={enquiryModalCourse}
+            onClose={() => setEnquiryModalCourse(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

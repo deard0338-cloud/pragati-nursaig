@@ -35,7 +35,7 @@ function writePdf(filename, buildFn) {
       .fontSize(8.5)
       .fillColor('#64748B')
       .text(
-        'Pragati Nursing School (Institute Code: 0733) — Admission Contact: 9422536864 / 9673323264 / 8856084808 / 9420411522',
+        'Pragati Nursing School (Institute Code: 0733) — Admission Contact: 8856084808',
         48,
         doc.page.height - 48,
         { align: 'center', width: doc.page.width - 96 }
@@ -94,7 +94,7 @@ async function main() {
       sectionHeading(doc, 'Campus Address & Admission Contacts');
       doc.text('Address: Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra.');
       doc.moveDown(0.2);
-      doc.text('Admission Helplines: 9422536864 | 9673323264 | 8856084808 | 9420411522');
+      doc.text('Admission Helpline: 8856084808');
       doc.moveDown(0.4);
       doc.fillColor('#64748B').fontSize(9.5).text(
         'Note: Exact admission dates, fee structure, and university/council circulars should be confirmed directly with the Admission Office.'

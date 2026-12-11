@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { GALLERY_ITEMS } from '../data/fallbackContent';
+import { OptimizedImage } from './OptimizedImage';
 
 interface GallerySectionProps {
   limit?: number;
@@ -83,9 +84,10 @@ export function GallerySection({ limit }: GallerySectionProps) {
               className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 text-left focus-visible:outline-[#3159A5]"
               aria-label={`Open image: ${item.title}`}
             >
-              <img
+              <OptimizedImage
                 src={item.src}
                 alt={item.title}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 320px"
                 loading="lazy"
                 width={640}
                 height={480}

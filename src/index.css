@@ -8,8 +8,13 @@
   --color-royal-blue: #3159A5;
   --color-healthcare-bg: #F5F8FC;
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-editorial: "Libre Baskerville", Georgia, Cambria, serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-accent: "Manrope", "Inter", sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
 }
 
 @layer base {
@@ -168,4 +173,54 @@ dialog::backdrop {
     linear-gradient(to right, rgb(35 62 112 / 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(35 62 112 / 0.04) 1px, transparent 1px);
   background-size: 36px 36px;
+}
+
+/* Off-screen rendering optimization for below-the-fold sections */
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 540px;
+}
+
+/* Smooth GPU-composited Notice Board marquee ticker */
+@keyframes notice-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.notice-marquee-track {
+  display: flex;
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notice-marquee-track {
+    animation: notice-marquee 28s linear infinite;
+  }
+
+  .notice-cards-track {
+    display: flex;
+    width: max-content;
+    animation: notice-marquee 32s linear infinite;
+  }
+
+  .notice-marquee-wrapper:hover .notice-marquee-track,
+  .notice-marquee-wrapper:focus-within .notice-marquee-track,
+  .notice-marquee-track.is-paused,
+  .notice-cards-wrapper:hover .notice-cards-track,
+  .notice-cards-wrapper:focus-within .notice-cards-track,
+  .notice-cards-track.is-paused {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-cards-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    width: 100%;
+  }
 }

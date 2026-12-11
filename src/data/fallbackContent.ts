@@ -1,4 +1,43 @@
-import type { SiteContent } from '../types/site';
+import type { NoticeItem, SiteContent } from '../types/site';
+
+export const FALLBACK_NOTICES: NoticeItem[] = [
+  {
+    id: 1,
+    title: 'Admissions Enquiry Open — A.N.M. (2 Years) & G.N.M. (3 Years) | Institute Code: 0733',
+    summary:
+      'Prospective students who have passed 12th standard may submit an online admission enquiry or contact the Pragati Nursing School admission desk at Kranti Nagar, Patoda (8856084808).',
+    category: 'Admissions',
+    published_at: '2026-12-05',
+    source_name: 'Pragati Nursing School (Confirmed)',
+    source_url: '/admissions',
+    is_external: 0,
+    is_pinned: 1,
+  },
+  {
+    id: 2,
+    title: 'Required Documents Checklist for ANM & GNM Admission',
+    summary:
+      'Applicants should keep ready: 12th marksheet, 10th marksheet, Leaving certificate, Domicile / birth certificate, Nationality certificate, Caste certificate, Caste validity certificate, Family annual income certificate, and Aadhaar card.',
+    category: 'Admissions',
+    published_at: '2026-12-05',
+    source_name: 'Pragati Nursing School (Confirmed)',
+    source_url: '/admissions#documents',
+    is_external: 0,
+    is_pinned: 1,
+  },
+  {
+    id: 3,
+    title: 'Interactive Syllabus Structure Published (Pending Official Circular Confirmation)',
+    summary:
+      'Structured year-wise subject outlines for A.N.M. (2 Years) and G.N.M. (3 Years) are available for preview. Official subject codes and prescribed examination circulars should be confirmed with the institute office.',
+    category: 'General',
+    published_at: '2026-12-05',
+    source_name: 'Pragati Nursing School (Academic Desk)',
+    source_url: '/courses',
+    is_external: 0,
+    is_pinned: 0,
+  },
+];
 
 export const REQUIRED_ADMISSION_DOCUMENTS = [
   '12th Marksheet',
@@ -112,8 +151,8 @@ export const FALLBACK_CONTENT: SiteContent = {
     shortTagline: 'A.N.M. / G.N.M. Nursing Education',
     instituteCode: '0733',
     address: 'Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra.',
-    phones: ['9422536864', '9673323264', '8856084808', '9420411522'],
-    whatsappNumber: '9422536864',
+    phones: ['8856084808'],
+    whatsappNumber: '8856084808',
     academicSessionStatus: 'Admissions Enquiry Open (Confirm exact dates with Admission Office)',
   },
   about: {

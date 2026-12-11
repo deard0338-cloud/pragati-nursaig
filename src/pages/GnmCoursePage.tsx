@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { SyllabusAccordion } from '../components/SyllabusAccordion';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { usePageMeta } from '../utils/usePageMeta';
 
 export function GnmCoursePage() {
@@ -32,9 +33,11 @@ export function GnmCoursePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 order-2 lg:order-1">
             <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-md">
-              <img
+              <OptimizedImage
                 src="/images/gnm-clinical-training.jpg"
                 alt="GNM nursing students checking vitals beside hospital clinical training bed"
+                sizes="(max-width: 1024px) 100vw, 600px"
+                loading="eager"
                 width={800}
                 height={600}
                 className="w-full h-auto object-cover"
@@ -124,7 +127,7 @@ export function GnmCoursePage() {
             <GraduationCap className="w-6 h-6 text-[#F15A0A]" aria-hidden="true" />
             <h3 className="text-lg font-bold">Admission Guidance</h3>
             <p className="text-sm text-slate-200 leading-relaxed">
-              Eligibility: 12th Pass. Contact Pragati Nursing School admission helplines (9422536864 / 9673323264) to confirm document requirements and admission counseling.
+              Eligibility: 12th Pass. Contact Pragati Nursing School admission helpline (8856084808) to confirm document requirements and admission counseling.
             </p>
           </div>
         </div>

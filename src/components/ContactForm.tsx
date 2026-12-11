@@ -54,7 +54,7 @@ export function ContactForm() {
       setSent(true);
       form.reset();
     } catch {
-      setError('Unable to connect to server. Please call 9422536864 directly.');
+      setError('Unable to connect to server. Please call 8856084808 directly.');
     } finally {
       setSubmitting(false);
     }

@@ -1,14 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { attachAccessibleValidation } from '../utils/formValidation';
+import { sendAdmissionEnquiryEmail } from '../services/emailService';
 
 interface AdmissionFormProps {
   defaultCourse?: 'ANM' | 'GNM';
 }
 
+function generateFallbackReferenceCode(): string {
+  const year = new Date().getFullYear();
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return `PNS-${year}-${suffix}`;
+}
+
 export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const headingId = useId();
+  const submitLockRef = useRef(false);
+  const lastSubmittedRef = useRef<{ signature: string; at: number } | null>(null);
+  const uid = useId();
+  const headingId = `${uid}-heading`;
   const [course, setCourse] = useState<'ANM' | 'GNM'>(defaultCourse);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -28,59 +38,133 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitLockRef.current || submitting) return;
     setSubmitError(null);
 
     const form = e.currentTarget;
     if (!form.checkValidity()) {
       // Trigger invalid state on all failing controls without spawning native overlapping tooltips
-      form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-        'input, select, textarea'
-      ).forEach((el) => {
-        if (!el.validity.valid) {
-          el.classList.add('user-invalid-fallback');
-          el.dispatchEvent(new Event('invalid', { bubbles: false }));
-        }
-      });
+      form
+        .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+          'input, select, textarea'
+        )
+        .forEach((el) => {
+          if (!el.validity.valid) {
+            el.classList.add('user-invalid-fallback');
+            el.dispatchEvent(new Event('invalid', { bubbles: false }));
+          }
+        });
       const firstInvalid = form.querySelector<HTMLElement>(':invalid');
       firstInvalid?.focus();
       return;
     }
 
     const formData = new FormData(form);
+    const selectedCourse = (String(formData.get('course') || course).toUpperCase() === 'GNM'
+      ? 'GNM'
+      : 'ANM') as 'ANM' | 'GNM';
+
     const payload = {
       studentName: String(formData.get('studentName') || '').trim(),
-      mobile: String(formData.get('mobile') || '').trim(),
+      mobile: String(formData.get('mobile') || '').replace(/\D/g, ''),
       email: String(formData.get('email') || '').trim(),
-      course: String(formData.get('course') || course),
+      course: selectedCourse,
       qualification: String(formData.get('qualification') || '').trim(),
       cityVillage: String(formData.get('cityVillage') || '').trim(),
       message: String(formData.get('message') || '').trim(),
       website: String(formData.get('website') || '').trim(),
     };
 
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/enquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSubmitError(data.error || 'Could not submit enquiry. Please verify your details.');
-        return;
-      }
+    // Honeypot spam protection: do not dispatch EmailJS if hidden trap field is filled
+    if (payload.website.length > 0) {
       setSuccessInfo({
-        referenceCode: data.referenceCode,
-        message: data.message,
-        deliveryMode: data.deliveryMode,
+        referenceCode: 'PNS-RECEIVED',
+        message: 'Thank you. Your enquiry has been logged.',
+        deliveryMode: 'filtered',
       });
       form.reset();
-    } catch {
+      return;
+    }
+
+    // Prevent accidental duplicate submissions within 30 seconds
+    const signature = JSON.stringify([
+      payload.course,
+      payload.studentName.toLowerCase(),
+      payload.mobile,
+      payload.email.toLowerCase(),
+      payload.qualification.toLowerCase(),
+      payload.cityVillage.toLowerCase(),
+      payload.message.toLowerCase(),
+    ]);
+    const now = Date.now();
+    if (
+      lastSubmittedRef.current &&
+      lastSubmittedRef.current.signature === signature &&
+      now - lastSubmittedRef.current.at < 30_000
+    ) {
       setSubmitError(
-        'Unable to reach the admission server right now. Please call 9422536864 or 9673323264 directly.'
+        'This admission enquiry was already sent just now. Please wait before submitting duplicate details.'
+      );
+      return;
+    }
+
+    submitLockRef.current = true;
+    setSubmitting(true);
+    try {
+      let referenceCode = generateFallbackReferenceCode();
+      let backendSaved = false;
+
+      try {
+        const res = await fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.referenceCode) {
+          referenceCode = data.referenceCode;
+          backendSaved = true;
+        } else if (res.status === 400 || res.status === 429) {
+          setSubmitError(data.error || 'Could not submit enquiry. Please verify your details.');
+          return;
+        }
+      } catch {
+        // Proceed with EmailJS delivery even when optional backend API is unavailable
+      }
+
+      await sendAdmissionEnquiryEmail({
+        referenceCode,
+        studentName: payload.studentName,
+        mobile: payload.mobile,
+        email: payload.email,
+        course: payload.course,
+        qualification: payload.qualification,
+        cityVillage: payload.cityVillage,
+        message: payload.message,
+      });
+
+      lastSubmittedRef.current = { signature, at: Date.now() };
+      setSuccessInfo({
+        referenceCode,
+        message:
+          'Your admission enquiry has been sent to our admission office email. Our team will contact you shortly.',
+        deliveryMode: backendSaved ? 'emailjs_and_database' : 'emailjs',
+      });
+      form.reset();
+    } catch (err) {
+      const detail =
+        err && typeof err === 'object' && 'text' in err && typeof err.text === 'string'
+          ? err.text
+          : err instanceof Error
+            ? err.message
+            : '';
+      setSubmitError(
+        detail
+          ? `Could not send admission email (${detail}). Please verify the EmailJS configuration or call 8856084808 directly.`
+          : 'Unable to send admission email right now. Please check your connection or call 8856084808 directly.'
       );
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };
@@ -110,20 +194,18 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
             </p>
           </div>
           <span className="text-xs font-medium px-2.5 py-1 rounded bg-emerald-100 text-emerald-900">
-            {successInfo.deliveryMode === 'smtp_and_database'
-              ? 'Saved & Email Dispatched'
-              : 'Saved to Institute Database'}
+            {successInfo.deliveryMode === 'emailjs_and_database'
+              ? 'Email Sent & Saved to Database'
+              : successInfo.deliveryMode === 'emailjs'
+                ? 'Email Sent via EmailJS'
+                : 'Enquiry Received'}
           </span>
         </div>
 
         <p className="text-xs text-emerald-900">
           For urgent admission guidance, call Pragati Nursing School at{' '}
-          <a href="tel:+919422536864" className="font-bold underline">
-            9422536864
-          </a>{' '}
-          or{' '}
-          <a href="tel:+919673323264" className="font-bold underline">
-            9673323264
+          <a href="tel:+918856084808" className="font-bold underline">
+            8856084808
           </a>
           .
         </p>
@@ -174,24 +256,24 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
 
       {/* Honeypot spam protection */}
       <div className="visually-hidden" aria-hidden="true">
-        <label htmlFor="enquiry-website">Website</label>
+        <label htmlFor={`${uid}-website`}>Website</label>
         <input
           type="text"
-          id="enquiry-website"
+          id={`${uid}-website`}
           name="website"
           tabIndex={-1}
           autoComplete="off"
         />
       </div>
 
-      {/* Course Radio Group (2 exclusive options -> visible radio buttons per Forms guidance) */}
+      {/* Course Radio Group */}
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-[#233E70]">
           Select Course <span className="text-red-600" aria-hidden="true">*</span>
         </legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label
-            htmlFor="course-anm"
+            htmlFor={`${uid}-course-anm`}
             className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors min-h-[48px] ${
               course === 'ANM'
                 ? 'border-[#F15A0A] bg-[#F15A0A]/5'
@@ -200,7 +282,7 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
           >
             <input
               type="radio"
-              id="course-anm"
+              id={`${uid}-course-anm`}
               name="course"
               value="ANM"
               checked={course === 'ANM'}
@@ -215,7 +297,7 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
           </label>
 
           <label
-            htmlFor="course-gnm"
+            htmlFor={`${uid}-course-gnm`}
             className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors min-h-[48px] ${
               course === 'GNM'
                 ? 'border-[#F15A0A] bg-[#F15A0A]/5'
@@ -224,7 +306,7 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
           >
             <input
               type="radio"
-              id="course-gnm"
+              id={`${uid}-course-gnm`}
               name="course"
               value="GNM"
               checked={course === 'GNM'}
@@ -240,39 +322,38 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
         </div>
       </fieldset>
 
-      {/* Single-column clean scanning layout on mobile, 2-col on tablet+ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label htmlFor="studentName" className="block text-sm font-semibold text-[#233E70]">
+          <label htmlFor={`${uid}-studentName`} className="block text-sm font-semibold text-[#233E70]">
             Student Full Name <span className="text-red-600" aria-hidden="true">*</span>
           </label>
           <input
             type="text"
-            id="studentName"
+            id={`${uid}-studentName`}
             name="studentName"
             required
             minLength={2}
             autoComplete="name"
             enterKeyHint="next"
-            data-error="studentName-error"
+            data-error={`${uid}-studentName-error`}
             placeholder="e.g., Priya Deshmukh"
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-400 text-base text-slate-900 bg-white min-h-[48px]"
           />
-          <p id="studentName-error" className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
+          <p id={`${uid}-studentName-error`} className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
             <span role="img" aria-label="Error">⚠️</span> Please enter the student&apos;s full name.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="mobile" className="block text-sm font-semibold text-[#233E70]">
+          <label htmlFor={`${uid}-mobile`} className="block text-sm font-semibold text-[#233E70]">
             Mobile Number <span className="text-red-600" aria-hidden="true">*</span>
           </label>
-          <span id="mobile-hint" className="block text-xs text-slate-500">
-            10-digit Indian mobile number (e.g., 9422536864)
+          <span id={`${uid}-mobile-hint`} className="block text-xs text-slate-500">
+            10-digit Indian mobile number (e.g., 8856084808)
           </span>
           <input
             type="tel"
-            id="mobile"
+            id={`${uid}-mobile`}
             name="mobile"
             required
             inputMode="numeric"
@@ -280,94 +361,94 @@ export function AdmissionForm({ defaultCourse = 'ANM' }: AdmissionFormProps) {
             maxLength={10}
             autoComplete="tel-national"
             enterKeyHint="next"
-            aria-describedby="mobile-hint"
-            data-error="mobile-error"
+            aria-describedby={`${uid}-mobile-hint`}
+            data-error={`${uid}-mobile-error`}
             placeholder="10-digit mobile number"
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-400 text-base text-slate-900 bg-white min-h-[48px]"
           />
-          <p id="mobile-error" className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
+          <p id={`${uid}-mobile-error`} className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
             <span role="img" aria-label="Error">⚠️</span> Enter a valid 10-digit mobile number starting with 6–9.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-sm font-semibold text-[#233E70]">
+          <label htmlFor={`${uid}-email`} className="block text-sm font-semibold text-[#233E70]">
             Email Address <span className="text-xs font-normal text-slate-500">(Optional)</span>
           </label>
-          <span id="email-hint" className="block text-xs text-slate-500">
+          <span id={`${uid}-email-hint`} className="block text-xs text-slate-500">
             Format: name@example.com
           </span>
           <input
             type="email"
-            id="email"
+            id={`${uid}-email`}
             name="email"
             autoComplete="email"
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}
             enterKeyHint="next"
-            aria-describedby="email-hint"
-            data-error="email-error"
+            aria-describedby={`${uid}-email-hint`}
+            data-error={`${uid}-email-error`}
             placeholder="student@example.com"
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-400 text-base text-slate-900 bg-white min-h-[48px]"
           />
-          <p id="email-error" className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
+          <p id={`${uid}-email-error`} className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
             <span role="img" aria-label="Error">⚠️</span> Enter a valid email address in the format name@example.com.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="qualification" className="block text-sm font-semibold text-[#233E70]">
+          <label htmlFor={`${uid}-qualification`} className="block text-sm font-semibold text-[#233E70]">
             Qualification <span className="text-red-600" aria-hidden="true">*</span>
           </label>
-          <span id="qual-hint" className="block text-xs text-slate-500">
+          <span id={`${uid}-qual-hint`} className="block text-xs text-slate-500">
             e.g., 12th Pass (Science / Arts / Commerce)
           </span>
           <input
             type="text"
-            id="qualification"
+            id={`${uid}-qualification`}
             name="qualification"
             required
             minLength={2}
             enterKeyHint="next"
-            aria-describedby="qual-hint"
-            data-error="qualification-error"
+            aria-describedby={`${uid}-qual-hint`}
+            data-error={`${uid}-qualification-error`}
             placeholder="e.g., 12th Pass"
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-400 text-base text-slate-900 bg-white min-h-[48px]"
           />
-          <p id="qualification-error" className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
+          <p id={`${uid}-qualification-error`} className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
             <span role="img" aria-label="Error">⚠️</span> Please enter your qualification.
           </p>
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="cityVillage" className="block text-sm font-semibold text-[#233E70]">
+        <label htmlFor={`${uid}-cityVillage`} className="block text-sm font-semibold text-[#233E70]">
           City or Village <span className="text-red-600" aria-hidden="true">*</span>
         </label>
         <input
           type="text"
-          id="cityVillage"
+          id={`${uid}-cityVillage`}
           name="cityVillage"
           required
           minLength={2}
           autoComplete="address-level2"
           enterKeyHint="next"
-          data-error="city-error"
+          data-error={`${uid}-city-error`}
           placeholder="e.g., Patoda, Dist. Beed"
           className="w-full px-3.5 py-2.5 rounded-lg border border-slate-400 text-base text-slate-900 bg-white min-h-[48px]"
         />
-        <p id="city-error" className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
+        <p id={`${uid}-city-error`} className="field-error-msg items-center gap-1.5 text-xs text-red-700 mt-1">
           <span role="img" aria-label="Error">⚠️</span> Please enter your city or village name.
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="enquiry-message" className="block text-sm font-semibold text-[#233E70]">
+        <label htmlFor={`${uid}-message`} className="block text-sm font-semibold text-[#233E70]">
           Message / Questions <span className="text-xs font-normal text-slate-500">(Optional)</span>
         </label>
         <textarea
-          id="enquiry-message"
+          id={`${uid}-message`}
           name="message"
           rows={3}
           maxLength={1000}

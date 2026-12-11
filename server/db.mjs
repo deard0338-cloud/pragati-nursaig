@@ -8,8 +8,8 @@ const DEFAULT_CONTENT = {
     shortTagline: 'A.N.M. / G.N.M. Nursing Education',
     instituteCode: '0733',
     address: 'Kranti Nagar, Patoda, Tal. Patoda, Dist. Beed, Maharashtra.',
-    phones: ['9422536864', '9673323264', '8856084808', '9420411522'],
-    whatsappNumber: '9422536864',
+    phones: ['8856084808'],
+    whatsappNumber: '8856084808',
     academicSessionStatus: 'Admissions Enquiry Open (Confirm exact dates with Admission Office)',
   },
   about: {
@@ -426,7 +426,7 @@ function seedDefaults(db) {
 
     insertNotice.run(
       'Admissions Enquiry Open — A.N.M. (2 Years) & G.N.M. (3 Years) | Institute Code: 0733',
-      'Prospective students who have passed 12th standard may submit an online admission enquiry or contact the Pragati Nursing School admission desk at Kranti Nagar, Patoda (9422536864, 9673323264, 8856084808, 9420411522).',
+      'Prospective students who have passed 12th standard may submit an online admission enquiry or contact the Pragati Nursing School admission desk at Kranti Nagar, Patoda (8856084808).',
       'Admissions',
       new Date().toISOString().slice(0, 10),
       'Pragati Nursing School (Confirmed)',
@@ -461,6 +461,26 @@ function seedDefaults(db) {
       'INSERT INTO feed_sync_log (id, configured_feeds, last_synced_at, last_error, last_items_added) VALUES (1, 0, NULL, NULL, 0)'
     ).run();
   }
+
+  // Ensure existing databases reflect the single official contact number 8856084808
+  const instRow = db.prepare("SELECT value_json FROM site_content WHERE key = 'institution'").get();
+  if (instRow?.value_json) {
+    try {
+      const parsed = JSON.parse(instRow.value_json);
+      if (parsed.whatsappNumber !== '8856084808' || !Array.isArray(parsed.phones) || parsed.phones.length !== 1 || parsed.phones[0] !== '8856084808') {
+        parsed.phones = ['8856084808'];
+        parsed.whatsappNumber = '8856084808';
+        db.prepare("UPDATE site_content SET value_json = ?, updated_at = datetime('now') WHERE key = 'institution'").run(JSON.stringify(parsed));
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }
+  db.prepare(
+    "UPDATE notices SET summary = ? WHERE title LIKE 'Admissions Enquiry Open%0733%' AND summary LIKE '%9422536864%'"
+  ).run(
+    'Prospective students who have passed 12th standard may submit an online admission enquiry or contact the Pragati Nursing School admission desk at Kranti Nagar, Patoda (8856084808).'
+  );
 }
 
 export function getAllSiteContent(db) {

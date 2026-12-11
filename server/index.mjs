@@ -55,6 +55,7 @@ export function createApp({ dbPath = path.join(ROOT_DIR, 'data', 'pragati.db') }
   // Public editable site content
   app.get('/api/content', (_req, res) => {
     const content = getAllSiteContent(db);
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json(content);
   });
 
@@ -258,6 +259,7 @@ export function createApp({ dbPath = path.join(ROOT_DIR, 'data', 'pragati.db') }
     }
 
     const syncLog = db.prepare('SELECT * FROM feed_sync_log WHERE id = 1').get();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({
       notices: rows,
       feedStatus: {
@@ -311,12 +313,43 @@ export function createApp({ dbPath = path.join(ROOT_DIR, 'data', 'pragati.db') }
     return res.json({ deleted: true });
   });
 
-  // Serve built frontend in production
+  // Serve built frontend in production with long-term immutable caching for hashed bundles
   const distDir = path.join(ROOT_DIR, 'dist');
   if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir, { maxAge: '1h' }));
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '365d',
+        immutable: true,
+      })
+    );
+    app.use(
+      '/images',
+      express.static(path.join(distDir, 'images'), {
+        maxAge: '30d',
+      })
+    );
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '1h',
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api')) return next();
+      if (
+        req.path.startsWith('/api') ||
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/images/') ||
+        req.path.startsWith('/downloads/')
+      ) {
+        return next();
+      }
+      res.set('Cache-Control', 'no-cache');
       return res.sendFile(path.join(distDir, 'index.html'));
     });
   }

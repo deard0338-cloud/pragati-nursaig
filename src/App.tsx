@@ -1,8 +1,10 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import { SiteDataProvider } from './context/SiteDataContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { FloatingContactWidget } from './components/FloatingContactWidget';
 import { HomePage } from './pages/HomePage';
 
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -50,8 +52,10 @@ function PageFallback() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <SiteDataProvider>
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <SiteDataProvider>
         <ScrollManager />
         <div className="min-h-screen flex flex-col bg-white text-slate-900">
           <a
@@ -83,9 +87,12 @@ export function App() {
             </Suspense>
           </main>
           <Footer />
+          <FloatingContactWidget />
         </div>
-      </SiteDataProvider>
-    </BrowserRouter>
+          </SiteDataProvider>
+        </BrowserRouter>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

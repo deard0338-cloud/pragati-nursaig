@@ -1,6 +1,7 @@
 import { CheckCircle2, Info } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { FACILITIES_DATA } from '../data/fallbackContent';
+import { OptimizedImage } from '../components/OptimizedImage';
 import { usePageMeta } from '../utils/usePageMeta';
 
 export function FacilitiesPage() {
@@ -34,9 +35,10 @@ export function FacilitiesPage() {
                 className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col"
               >
                 <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
-                  <img
+                  <OptimizedImage
                     src={facility.image}
                     alt={facility.title}
+                    sizes="(max-width: 768px) 100vw, 420px"
                     loading="lazy"
                     width={640}
                     height={480}

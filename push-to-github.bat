@@ -30,16 +30,19 @@ if errorlevel 1 (
 
 :: 2. Initialize Git repository if not already initialized
 if not exist ".git" (
-    echo [1/5] Initializing new Git repository...
+    echo [1/6] Initializing new Git repository...
     git init -b main
     if errorlevel 1 (
         git init
         git branch -M main
     )
 ) else (
-    echo [1/5] Existing Git repository detected.
+    echo [1/6] Existing Git repository detected.
     git branch -M main >nul 2>nul
 )
+
+:: Scope Git credentials per repository URL so multiple GitHub accounts do not clash
+git config --local credential.https://github.com.useHttpPath true
 
 :: 3. Ensure Git author name & email exist
 for /f "delims=" %%A in ('git config user.name 2^>nul') do set "GIT_NAME=%%A"
@@ -53,7 +56,7 @@ if "%GIT_EMAIL%"=="" (
 )
 
 :: 4. Configure remote origin
-echo [2/5] Configuring GitHub remote origin...
+echo [2/6] Configuring GitHub remote origin...
 git remote get-url origin >nul 2>nul
 if errorlevel 1 (
     git remote add origin "%REPO_URL%"
@@ -67,8 +70,32 @@ if errorlevel 1 (
     exit /b 1
 )
 
-:: 5. Stage all project files (node_modules, dist, data, .env ignored via .gitignore)
-echo [3/5] Staging project files...
+:: 5. Ensure dependencies and verify production build before pushing
+where npm >nul 2>nul
+if not errorlevel 1 (
+    if not exist "node_modules\@emailjs\browser" (
+        echo [3/6] Installing dependencies...
+        call npm install
+        if errorlevel 1 (
+            echo [ERROR] npm install failed. Fix package errors before pushing.
+            popd
+            pause
+            exit /b 1
+        )
+    ) else (
+        echo [3/6] Verifying production build ^(npm run build^)...
+    )
+    call npm run build
+    if errorlevel 1 (
+        echo [ERROR] Build failed. Fix build errors before pushing.
+        popd
+        pause
+        exit /b 1
+    )
+)
+
+:: 6. Stage all project files (node_modules, dist, /data, .env ignored via .gitignore)
+echo [4/6] Staging project files...
 git add -A
 if errorlevel 1 (
     echo [ERROR] Failed to stage files with git add.
@@ -80,7 +107,7 @@ if errorlevel 1 (
 :: 6. Commit only if there are staged changes
 git diff --cached --quiet
 if errorlevel 1 (
-    echo [4/5] Committing changes...
+    echo [5/6] Committing changes...
     for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'"') do set "NOW_TS=%%T"
     git commit -m "Pragati Nursing School website update (!NOW_TS!)"
     if errorlevel 1 (
@@ -90,11 +117,11 @@ if errorlevel 1 (
         exit /b 1
     )
 ) else (
-    echo [4/5] No new file changes to commit. Checking remote sync...
+    echo [5/6] No new file changes to commit. Checking remote sync...
 )
 
 :: 7. If remote 'main' already has commits, pull/rebase cleanly first
-echo [5/5] Pushing code to GitHub (main)...
+echo [6/6] Pushing code to GitHub (main)...
 git ls-remote --exit-code --heads origin main >nul 2>nul
 if not errorlevel 1 (
     echo Remote 'main' branch already exists. Syncing before push...
@@ -132,7 +159,7 @@ if errorlevel 1 (
 
 echo.
 echo ============================================================
-echo   SUCCESS! All code files pushed to GitHub without errors.
+echo   SUCCESS - All code files pushed to GitHub without errors.
 echo   Repository: https://github.com/arshadali85579-star/pragati-nursing-school
 echo ============================================================
 echo.
